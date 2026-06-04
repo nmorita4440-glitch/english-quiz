@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>English Master: 英語4択クイズ学習システム</title>
+  <!-- Google Fonts: 信頼感のあるNoto Sans JPと、数字が美しいOutfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  
+  <style>
+    /* ==========================================
+       1. デザインシステム (CSS変数 & ベーススタイル)
+       ========================================== */
+    :root {
+      --primary: #022c22;        /* 深いエメラルドグリーン系の黒 */
+      --primary-light: #0f766e;  /* 知的なダークティール */
+      --accent: #0ea5e9;         /* ブライトシアン */
+      --accent-gradient: linear-gradient(135deg, #10b981 0%, #06b6d4 100%); /* エメラルドからシアンへの美しいグラデーション */
+      --success: #059669;        /* 正解時のエメラルドグリーン */
+      --success-bg: #ecfdf5;
+      --success-border: #a7f3d0;
+      --error: #e11d48;          /* 不正解時のローズレッド */
+      --error-bg: #fff1f2;
+      --error-border: #ffe4e6;
+      --bg: #f0fdfa;             /* 清潔感と明るさのある極薄のミント背景 */
+      --card-bg: #ffffff;
+      --text: #0f172a;           /* 読みやすい濃いめのスレートグレー */
+      --text-light: #475569;
+      --border: #ccfbf1;         /* 優しいミント系の境界線 */
+      --choice-hover-bg: #f0fdf4; /* 選択肢をホバーした時の背景色 */
+      
+      --font-main: 'Noto Sans JP', sans-serif;
+      --font-number: 'Outfit', sans-serif;
+      --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+      --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+      --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+      --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: var(--font-main);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    /* アプリケーションコンテナ */
+    .app-container {
+      width: 100%;
+      max-width: 540px;
+      background: var(--card-bg);
+      border-radius: 24px;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      position: relative;
+    }
+    /* ヘッダーデザイン */
+    .app-header {
+      background: var(--accent-gradient);
+      color: #ffffff;
+      padding: 1.75rem 1.5rem;
+      text-align: center;
+      position: relative;
+    }
+    .app-header h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+    .sheet-badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.25);
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      margin-top: 0.5rem;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    /* プログレスバー */
+    .progress-container {
+      height: 6px;
+      background: rgba(0, 0, 0, 0.1);
+      width: 100%;
+      position: absolute;
+      bottom: 0;
+      left: 0;
+    }
+    .progress-bar {
+      height: 100%;
+      background: #ffffff;
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+    /* スクリーン（各画面）の基本スタイル */
+    .screen {
+      padding: 2rem 1.5rem;
+      display: none; /* 初期状態は非表示 */
+      animation: fadeIn 0.4s ease forwards;
+    }
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    /* アクティブなスクリーンのみ表示 */
+    .screen.active {
+      display: block;
+    }
+    /* ==========================================
+       2. コンポーネントスタイル (インプット・ボタンなど)
+       ========================================== */
+    .form-group {
+      margin-bottom: 1.5rem;
+      text-align: left;
+    }
+    .form-label {
+      display: block;
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      color: var(--primary-light);
+    }
+    .input-field {
+      width: 100%;
+      padding: 1rem 1.25rem;
+      font-size: 1.1rem;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      background-color: #fafdfb;
+      color: var(--text);
+      font-family: inherit;
+      outline: none;
+      transition: var(--transition);
+    }
+    .input-field:focus {
+      border-color: #10b981;
+      background-color: #ffffff;
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.15);
+    }
+    /* select要素の微調整 */
+    select.input-field {
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%230f766e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>");
+      background-repeat: no-repeat;
+      background-position: right 1.25rem center;
+      background-size: 1.2rem;
+      padding-right: 3rem;
+      cursor: pointer;
+    }
+    select.input-field:invalid,
+    select.input-field option[value=""] {
+      color: var(--text-light);
+    }
+    /* エラーメッセージ */
+    .error-message {
+      color: var(--error);
+      font-size: 0.875rem;
+      font-weight: 500;
+      margin-top: 0.5rem;
+      display: none;
+      align-items: center;
+      gap: 0.25rem;
+    }
+    /* 入力欄エラー状態 */
+    .input-field.error {
+      border-color: var(--error);
+      background-color: var(--error-bg);
+    }
+    /* ボタン共通 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 54px;
+      padding: 0.75rem 1.5rem;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #ffffff;
+      background: var(--accent-gradient);
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: var(--shadow-md);
+      transition: var(--transition);
+      user-select: none;
+      text-decoration: none;
+    }
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lg);
+      filter: brightness(1.03);
+    }
+    .btn:active {
+      transform: translateY(0) scale(0.98);
+    }
+    .btn:disabled {
+      background: var(--border);
+      color: var(--text-light);
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+    /* 選択肢ボタンリストのコンテナ */
+    .choices-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+      margin-bottom: 1.5rem;
+      width: 100%;
+    }
+    /* 選択肢ボタン単体のデザイン */
+    .choice-btn {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      min-height: 58px;
+      padding: 0.9rem 1.25rem;
+      font-size: 1.1rem;
+      font-weight: 500;
+      color: var(--text);
+      background-color: var(--card-bg);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: var(--transition);
+      text-align: left;
+      user-select: none;
+    }
+    .choice-btn:hover {
+      border-color: #10b981;
+      background-color: var(--choice-hover-bg);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+    .choice-btn:active {
+      transform: translateY(0) scale(0.98);
+    }
+    /* 選択肢のアルファベット記号（A, B, C, D）のバッジ */
+    .choice-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--accent-gradient);
+      color: #ffffff;
+      font-family: var(--font-number);
+      font-weight: 800;
+      font-size: 0.95rem;
+      margin-right: 1rem;
+      flex-shrink: 0;
+      box-shadow: 0 2px 4px rgba(16, 185, 129, 0.2);
+    }
+    .choice-text {
+      flex-grow: 1;
+      font-weight: 700;
+      font-size: 1.1rem;
+      word-break: break-word;
+    }
+    /* ==========================================
+       3. 各画面固有のデザイン
+       ========================================== */
+    
+    /* 1. ログイン画面 */
+    .login-intro {
+      text-align: center;
+      margin-bottom: 2rem;
+      color: var(--text-light);
+    }
+    .login-intro p {
+      margin-bottom: 0.5rem;
+    }
+    
+    /* 2. 出題画面 */
+    .question-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+    .question-number {
+      font-family: var(--font-number);
+      font-size: 1rem;
+      font-weight: 800;
+      color: #10b981;
+      background-color: rgba(16, 185, 129, 0.08);
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+    }
+    .question-box {
+      background-color: #fafdfb;
+      border-radius: 16px;
+      padding: 1.5rem;
+      margin-bottom: 1.75rem;
+      border: 1px solid var(--border);
+    }
+    .question-text {
+      font-size: 1.3rem;
+      font-weight: 700;
+      line-height: 1.7;
+      word-break: break-all;
+      color: var(--primary);
+    }
+    /* 3. 正誤判定・解説画面 */
+    .judge-result {
+      border-radius: 20px;
+      padding: 1.75rem;
+      text-align: center;
+      margin-bottom: 1.5rem;
+      border: 2px solid transparent;
+    }
+    .judge-result.correct {
+      background-color: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success);
+    }
+    .judge-result.incorrect {
+      background-color: var(--error-bg);
+      border-color: var(--error-border);
+      color: var(--error);
+    }
+    .judge-status-icon {
+      font-size: 3.5rem;
+      font-weight: 900;
+      margin-bottom: 0.5rem;
+      line-height: 1;
+    }
+    .judge-status-text {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+    }
+    .answer-display {
+      background-color: #fafdfb;
+      border-radius: 16px;
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+      border: 1px solid var(--border);
+    }
+    .answer-title {
+      font-size: 0.85rem;
+      color: var(--text-light);
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+    .answer-word {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    
+    .answer-word.user-ans {
+      font-size: 1.1rem;
+      color: var(--text-light);
+      text-decoration: line-through;
+      margin-bottom: 0.5rem;
+    }
+    .explanation-box {
+      text-align: left;
+      margin-bottom: 2rem;
+    }
+    .explanation-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .explanation-title::before {
+      content: "";
+      display: inline-block;
+      width: 4px;
+      height: 16px;
+      background-color: #06b6d4;
+      border-radius: 2px;
+    }
+    .explanation-text {
+      font-size: 0.975rem;
+      color: var(--text-light);
+      background: #fafdfb;
+      padding: 1rem;
+      border-radius: 12px;
+      border-left: 3px solid #10b981;
+    }
+    /* 4. スコア確認画面 */
+    .score-container {
+      text-align: center;
+      padding: 1.5rem 0;
+    }
+    .score-badge {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 60%, var(--bg) 100%);
+      border: 8px solid #10b981;
+      margin: 1.5rem 0;
+      box-shadow: var(--shadow-md);
+    }
+    .score-number {
+      font-family: var(--font-number);
+      font-size: 3.5rem;
+      font-weight: 800;
+      color: #10b981;
+      line-height: 1;
+    }
+    .score-total {
+      font-size: 1rem;
+      color: var(--text-light);
+      font-weight: 700;
+      margin-top: 0.25rem;
+    }
+    .score-message {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 2rem;
+    }
+    /* 5. 完全終了画面 */
+    .finish-container {
+      text-align: center;
+      padding: 2rem 0;
+    }
+    .finish-icon {
+      font-size: 4rem;
+      margin-bottom: 1.5rem;
+      animation: bounce 2s infinite;
+    }
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    .finish-title {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--success);
+      margin-bottom: 1rem;
+    }
+    .finish-message {
+      font-size: 1rem;
+      color: var(--text-light);
+      line-height: 1.8;
+      background: #fafdfb;
+      padding: 1.25rem;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+    }
+    /* ローディングオーバーレイ */
+    .loading-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.9);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      backdrop-filter: blur(4px);
+    }
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid var(--border);
+      border-top-color: #10b981;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 1rem;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .loading-text {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--primary-light);
+    }
+    /* API警告バナー (ローカルダミーモード時の案内) */
+    .api-warning {
+      background-color: #fffbeb;
+      border: 1px solid #fef3c7;
+      color: #b45309;
+      padding: 0.75rem 1rem;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      margin-bottom: 1rem;
+      display: none;
+      align-items: flex-start;
+      gap: 0.5rem;
+      text-align: left;
+    }
+    /* ==========================================
+       4. スマホ対応 (モバイルファースト・レスポンシブ)
+       ========================================== */
+    @media (max-width: 480px) {
+      body {
+        padding: 0.5rem;
+      }
+      .app-container {
+        border-radius: 16px;
+        box-shadow: none;
+        border: none;
+      }
+      .screen {
+        padding: 1.5rem 1rem;
+      }
+      .btn {
+        min-height: 50px;
+        font-size: 1rem;
+      }
+      .choice-btn {
+        min-height: 52px;
+        font-size: 1rem;
+        padding: 0.75rem 1rem;
+      }
+      .choice-badge {
+        width: 26px;
+        height: 26px;
+        font-size: 0.85rem;
+        margin-right: 0.75rem;
+      }
+      .choice-text {
+        font-size: 1rem;
+      }
+      .input-field {
+        padding: 0.85rem 1rem;
+        font-size: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- クイズアプリ本体コンテナ -->
+  <div class="app-container">
+    
+    <!-- ヘッダー -->
+    <header class="app-header">
+      <h1 id="app-title">English Masterクイズ</h1>
+      <span class="sheet-badge" id="sheet-badge">未スタート</span>
+      <!-- プログレスバー -->
+      <div class="progress-container">
+        <div class="progress-bar" id="progress-bar"></div>
+      </div>
+    </header>
+    <!-- ローディング表示 -->
+    <div class="loading-overlay" id="loading-overlay">
+      <div class="spinner"></div>
+      <div class="loading-text" id="loading-text">データを読み込んでいます...</div>
+    </div>
+    <!-- 1. ログイン画面 -->
+    <section class="screen active" id="login-screen">
+      <div class="api-warning" id="api-warning">
+        <span>⚠️</span>
+        <div>
+          <strong>デモモードで動作中:</strong> GASのウェブアプリURLが未設定またはアクセスできないため、ローカルのダミー問題を使用しています。
+        </div>
+      </div>
+      
+      <div class="login-intro">
+        <p>英語クイズ課題を開始します。</p>
+        <p>生徒IDを入力し、クイズを選択してスタートしてください。</p>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="student-id-input">生徒IDを入力してください</label>
+        <input 
+          type="text" 
+          id="student-id-input" 
+          class="input-field" 
+          placeholder="例: STU001" 
+          maxlength="20"
+          autocomplete="off"
+        >
+        <div class="error-message" id="login-error-msg">
+          <span>❌</span> 生徒IDを正しく入力してください（空白は使用できません）。
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label" for="grade-select">学習シートを選択してください</label>
+        <select id="grade-select" class="input-field" required>
+          <option value="" disabled selected>シートを選択してください</option>
+          <option value="中1英単語">1. 中1英単語 (英→日)</option>
+          <option value="中2英単語">2. 中2英単語 (英→日)</option>
+          <option value="中3英単語">3. 中3英単語 (英→日)</option>
+          <option value="中1英文法">4. 中1英文法 (空所補充)</option>
+          <option value="中2英文法">5. 中2英文法 (空所補充)</option>
+          <option value="中3英文法">6. 中3英文法 (空所補充)</option>
+          <option value="全英単語">7. 全英単語 (英→日 総合)</option>
+          <option value="全英文法">8. 全英文法 (空所補充 総合)</option>
+        </select>
+        <div class="error-message" id="grade-error-msg">
+          <span>❌</span> 学習シートを選択してください。
+        </div>
+      </div>
+      
+      <button class="btn" id="start-btn">クイズをスタート</button>
+    </section>
+    <!-- 2. 出題画面 (4択選択式) -->
+    <section class="screen" id="quiz-screen">
+      <div class="question-header">
+        <span class="question-number" id="question-progress-text">第 1 問 / 10問中</span>
+      </div>
+      <div class="question-box">
+        <div class="question-text" id="question-content">
+          問題文がここに表示されます。
+        </div>
+      </div>
+      <!-- 4択選択肢用のコンテナ -->
+      <div class="choices-list" id="choices-container">
+        <!-- JSで動的にボタンを生成します -->
+      </div>
+    </section>
+    <!-- 3. 正誤判定・解説画面 -->
+    <section class="screen" id="judge-screen">
+      <!-- 判定表示 -->
+      <div class="judge-result" id="judge-result-box">
+        <div class="judge-status-icon" id="judge-status-icon">◯</div>
+        <div class="judge-status-text" id="judge-status-text">正解！</div>
+      </div>
+      <!-- 解答比較表示 -->
+      <div class="answer-display">
+        <!-- 不正解時のみユーザーの選択した誤答を表示 -->
+        <div id="user-answer-row" style="display: none;">
+          <div class="answer-title">あなたの解答</div>
+          <div class="answer-word user-ans" id="user-answer-text"></div>
+        </div>
+        <div>
+          <div class="answer-title" id="answer-title-label">正しい解答</div>
+          <div class="answer-word" id="correct-answer-text">am</div>
+        </div>
+      </div>
+      <!-- 解説文表示 -->
+      <div class="explanation-box">
+        <div class="explanation-title">解説</div>
+        <div class="explanation-text" id="explanation-content">
+          解説がここに表示されます。
+        </div>
+      </div>
+      <button class="btn" id="next-btn">次の問題へ</button>
+    </section>
+    <!-- 4. スコア確認・データ送信画面 -->
+    <section class="screen" id="score-screen">
+      <div class="score-container">
+        <h2>すべての問題が終了しました！</h2>
+        
+        <div class="score-badge">
+          <div class="score-number" id="score-result-text">12</div>
+          <div class="score-total" id="score-total-label">/ 10 問中</div>
+        </div>
+        <div class="score-message" id="score-message">
+          素晴らしい！よく頑張りました。
+        </div>
+      </div>
+      <button class="btn" id="send-btn">結果を送信して終了</button>
+    </section>
+    <!-- 5. 完全終了画面 -->
+    <section class="screen" id="finish-screen">
+      <div class="finish-container">
+        <div class="finish-icon">🎉</div>
+        <div class="finish-title">学習完了！</div>
+        <div class="finish-message">
+          データの送信が完了しました。<br>
+          本日の課題はすべて終了です。<br>
+          お疲れ様でした！
+        </div>
+      </div>
+    </section>
+  </div>
+  <!-- ==========================================
+       5. JavaScript アプリケーションロジック
+       ========================================== -->
+  <script>
+    /**
+     * 【システム設定】
+     * バックエンドとなるGoogle Apps Script（GAS）の設定
+     */
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbx4aEq0Y-4C5orMorb8MurfkVmB-nXeuz-Nq-nwfTBUrxuOz2JSRz1SoR16treNLyI/exec";
+    
+    // フォールバック用の学習シート別ダミーデータ (GAS接続不可時や初期検証用)
+    const DUMMY_DATA_MAP = {
+      "中1英単語": [
+        { no: 1, question: "apple", answer: "りんご", explanation: "appleは「りんご」という意味の名詞です。", dummy1: "みかん", dummy2: "ぶどう", dummy3: "ばなな" },
+        { no: 2, question: "library", answer: "図書館", explanation: "libraryは「図書館」を意味する名詞です。発音は「ライブリー」に近いです。", dummy1: "学校", dummy2: "公園", dummy3: "駅" },
+        { no: 3, question: "study", answer: "勉強する", explanation: "studyは「勉強する、研究する」を意味する動詞です。", dummy1: "走る", dummy2: "食べる", dummy3: "遊ぶ" },
+        { no: 4, question: "interesting", answer: "面白い、興味深い", explanation: "interestingは「面白い、興味をそそる」を表す形容詞です。", dummy1: "難しい", dummy2: "つまらない", dummy3: "悲しい" },
+        { no: 5, question: "flower", answer: "花", explanation: "flowerは「花」を意味する名詞です。小麦粉(flour)と同じ発音です。", dummy1: "木", dummy2: "草", dummy3: "空" }
+      ],
+      "中2英単語": [
+        { no: 1, question: "traditional", answer: "伝統的な", explanation: "traditionalは「伝統的な、因習的な」を意味する形容詞です。", dummy1: "現代的な", dummy2: "美しい", dummy3: "新しい" },
+        { no: 2, question: "environment", answer: "環境", explanation: "environmentは「自然環境、周囲の状況」を指す名詞です。", dummy1: "社会", dummy2: "歴史", dummy3: "経済" },
+        { no: 3, question: "dynamic", answer: "動的な、活気のある", explanation: "dynamicは「活動的な、動的な、力強い」を意味します。", dummy1: "静かな", dummy2: "暗い", dummy3: "狭い" },
+        { no: 4, question: "medicine", answer: "薬、医学", explanation: "medicineは「薬」や「医学」を表す名詞です。take medicineで薬を飲むとなります。", dummy1: "食べ物", dummy2: "飲み物", dummy3: "道具" },
+        { no: 5, question: "passenger", answer: "乗客", explanation: "passengerは電車や飛行機などの「乗客、旅客」を指す名詞です。", dummy1: "運転手", dummy2: "警察官", dummy3: "先生" }
+      ],
+      "中3英単語": [
+        { no: 1, question: "government", answer: "政府", explanation: "governmentは「政府、政治」を意味する名詞です。govern（統治する）の名詞形です。", dummy1: "会社", dummy2: "議会", dummy3: "法律" },
+        { no: 2, question: "international", answer: "国際的な", explanation: "internationalは「国際的な、国家間の」を意味する形容詞です。inter（〜の間）＋national（国家の）。", dummy1: "国内の", dummy2: "地域的な", dummy3: "歴史的な" },
+        { no: 3, question: "relationship", answer: "関係", explanation: "relationshipは「関係、人間関係」を表す名詞です。", dummy1: "友達", dummy2: "家族", dummy3: "協力" },
+        { no: 4, question: "influence", answer: "影響、効果", explanation: "influenceは「影響、感化」を意味し、名詞・動詞どちらでも使われます。", dummy1: "決定", dummy2: "結果", dummy3: "原因" },
+        { no: 5, question: "volunteer", answer: "ボランティア、志願者", explanation: "volunteerは「自主的に参加する人、ボランティア」を指す名詞です。", dummy1: "労働者", dummy2: "指導者", dummy3: "参加者" }
+      ],
+      "中1英文法": [
+        { no: 1, question: "I (  ) a student.", answer: "am", explanation: "主語が「I」のときのbe動詞の現在形は「am」を使用します。", dummy1: "is", dummy2: "are", dummy3: "be" },
+        { no: 2, question: "She (  ) to school every day.", answer: "goes", explanation: "主語が「She（三人称単数）」で現在形なので、goにesをつけて「goes」にします。", dummy1: "go", dummy2: "going", dummy3: "went" },
+        { no: 3, question: "(  ) you play tennis?", answer: "Do", explanation: "一般動詞 play の疑問文で、主語が you なので「Do」から始めます。", dummy1: "Are", dummy2: "Is", dummy3: "Does" },
+        { no: 4, question: "This is (  ) orange.", answer: "an", explanation: "orangeは母音（o）で始まる単数名詞なので、不定冠詞は a ではなく「an」になります。", dummy1: "a", dummy2: "the", dummy3: "(なし)" },
+        { no: 5, question: "He (  ) basketball yesterday.", answer: "played", explanation: "文末に「yesterday（昨日）」があるため、動詞を過去形「played」にします。", dummy1: "plays", dummy2: "play", dummy3: "playing" }
+      ],
+      "中2英文法": [
+        { no: 1, question: "She was (  ) tennis then.", answer: "playing", explanation: "was(be動詞過去形) + (動詞-ing) で「〜しているところだった」という過去進行形を作ります。", dummy1: "play", dummy2: "plays", dummy3: "played" },
+        { no: 2, question: "You must (  ) your homework.", answer: "do", explanation: "助動詞 must の後ろは常に動詞の原形（do）が来ます。", dummy1: "doing", dummy2: "does", dummy3: "did" },
+        { no: 3, question: "If it (  ) tomorrow, we will stay home.", answer: "rains", explanation: "「もし明日〜なら」という時や条件を表す副詞節の中では、未来のことでも現在形「rains」で表します。", dummy1: "rain", dummy2: "raining", dummy3: "rained" },
+        { no: 4, question: "I am younger (  ) my brother.", answer: "than", explanation: "比較級（younger）の後ろには、比較対象を表す「than（〜よりも）」を置きます。", dummy1: "to", dummy2: "of", dummy3: "from" },
+        { no: 5, question: "He has to (  ) English.", answer: "study", explanation: "has to (〜しなければならない) の後ろには動詞の原形（study）を置きます。", dummy1: "studies", dummy2: "studying", dummy3: "studied" }
+      ],
+      "中3英文法": [
+        { no: 1, question: "This is the book (  ) I bought yesterday.", answer: "which", explanation: "先行詞が「the book（物）」であり、関係代名詞節の目的語にあたるため、目的格の関係代名詞「which」（またはthat）が入ります。", dummy1: "who", dummy2: "whose", dummy3: "whom" },
+        { no: 2, question: "She has (  ) in Tokyo for three years.", answer: "lived", explanation: "has + 過去分詞で現在完了形を作ります。for three yearsから「継続（3年間住んでいる）」を表します。", dummy1: "live", dummy2: "lives", dummy3: "living" },
+        { no: 3, question: "The key was (  ) by my sister.", answer: "found", explanation: "was (be動詞) + found (過去分詞) で「〜された」という受動態を作ります。", dummy1: "find", dummy2: "finds", dummy3: "finding" },
+        { no: 4, question: "I want to know how (  ) make sushi.", answer: "to", explanation: "疑問詞 how + to + 動詞の原形 で「〜の作り方、どのように〜するか」という名詞句になります。", dummy1: "for", dummy2: "of", dummy3: "with" },
+        { no: 5, question: "The boy (  ) running in the park is Ken.", answer: "running", explanation: "名詞 the boy を後ろから修飾（後置修飾）する現在分詞「running」が適切です。「公園を走っている男の子は〜」の意味になります。", dummy1: "runs", dummy2: "run", dummy3: "to run" }
+      ],
+      "全英単語": [
+        { no: 1, question: "apple", answer: "りんご", explanation: "appleはりんごです。", dummy1: "みかん", dummy2: "ぶどう", dummy3: "ばなな" },
+        { no: 2, question: "traditional", answer: "伝統的な", explanation: "traditionalは「伝統的な」です。", dummy1: "現代的な", dummy2: "美しい", dummy3: "新しい" },
+        { no: 3, question: "government", answer: "政府", explanation: "governmentは「政府」です。", dummy1: "会社", dummy2: "議会", dummy3: "法律" },
+        { no: 4, question: "experience", answer: "経験", explanation: "experienceは名詞で「経験」を意味します。", dummy1: "実験", dummy2: "理論", dummy3: "技術" },
+        { no: 5, question: "necessary", answer: "必要な", explanation: "necessaryは「必要な、欠かせない」を表す形容詞です。", dummy1: "不要な", dummy2: "簡単な", dummy3: "危険な" }
+      ],
+      "全英文法": [
+        { no: 1, question: "I (  ) a student.", answer: "am", explanation: "主語 I に対するbe動詞現在形は am です。", dummy1: "is", dummy2: "are", dummy3: "be" },
+        { no: 2, question: "She was (  ) tennis then.", answer: "playing", explanation: "was + -ing の過去進行形の構造です。", dummy1: "play", dummy2: "plays", dummy3: "played" },
+        { no: 3, question: "This is the book (  ) I bought yesterday.", answer: "which", explanation: "先行詞 book を修飾する関係代名詞 which です。", dummy1: "who", dummy2: "whose", dummy3: "whom" },
+        { no: 4, question: "I have never (  ) Kyoto before.", answer: "been to", explanation: "have never been to 〜 で「一度も〜に行ったことがない（経験）」を表します。", dummy1: "gone to", dummy2: "visited to", dummy3: "stayed" },
+        { no: 5, question: "She told me (  ) to open the window.", answer: "not", explanation: "tell + 人 + not to + 動詞の原形 で「人に〜しないように言う（否定の不定詞）」を表します。", dummy1: "no", dummy2: "don't", dummy3: "never" }
+      ]
+    };
+
+    // アプリケーションの状態
+    let studentId = "";
+    let selectedGrade = ""; // 生徒が選択したシート名
+    let currentSheet = "中1英単語"; // APIリクエスト・表示用のシート名
+    let quizQuestions = [];
+    let currentIdx = 0;
+    let scoreCount = 0;
+    let isDemoMode = false;
+
+    // DOM要素の取得
+    const screens = {
+      login: document.getElementById('login-screen'),
+      quiz: document.getElementById('quiz-screen'),
+      judge: document.getElementById('judge-screen'),
+      score: document.getElementById('score-screen'),
+      finish: document.getElementById('finish-screen')
+    };
+
+    const loader = {
+      overlay: document.getElementById('loading-overlay'),
+      text: document.getElementById('loading-text'),
+      show: function(msg) {
+        this.text.textContent = msg || "読み込み中...";
+        this.overlay.style.display = "flex";
+      },
+      hide: function() {
+        this.overlay.style.display = "none";
+      }
+    };
+
+    // 初期化
+    window.addEventListener('DOMContentLoaded', () => {
+      setupEventListeners();
+    });
+
+    /**
+     * クイズデータをロードし、シャッフルして最大10問を抽出する
+     */
+    async function loadQuizData(sheetName) {
+      document.getElementById('sheet-badge').textContent = `コース: ${sheetName}`;
+      loader.show("クイズデータをダウンロードしています...");
+      
+      // GASのURLがプレースホルダー、または未入力の場合
+      if (GAS_API_URL.includes("【") || !GAS_API_URL.trim()) {
+        console.warn("GAS_API_URLが設定されていません。ダミーデータを使用します。");
+        activateDemoMode();
+      } else {
+        try {
+          // fetchにタイムアウトを設ける（5秒）
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 5000);
+          
+          const requestUrl = `${GAS_API_URL}?sheet=${encodeURIComponent(sheetName)}`;
+          
+          // 明示的に CORS モードを指定
+          const response = await fetch(requestUrl, { 
+            method: 'GET',
+            mode: 'cors',
+            signal: controller.signal 
+          });
+          clearTimeout(timeoutId);
+          
+          if (!response.ok) throw new Error("HTTP error " + response.status + ": " + response.statusText);
+          
+          // レスポンスのテキストを取得してJSONパースを試みる
+          const textData = await response.text();
+          let data;
+          try {
+            data = JSON.parse(textData);
+          } catch (jsonErr) {
+            // パースエラーの場合は、HTML（ログイン要求画面など）が返ってきている可能性が高い
+            if (textData.includes("<!DOCTYPE") || textData.includes("<html")) {
+              throw new Error("GASがJSONではなくHTMLデータを返却しました。デプロイ時の「アクセスできるユーザー」が「全員」になっていないため、Googleのログイン画面が表示されている可能性があります。");
+            } else {
+              throw new Error("JSONパースに失敗しました: " + jsonErr.message);
+            }
+          }
+          
+          let rawRows = [];
+          if (Array.isArray(data)) {
+            rawRows = data;
+          } else if (data && Array.isArray(data.rows)) {
+            rawRows = data.rows;
+          }
+          
+          if (rawRows.length > 0) {
+            let parsedQuestions = [];
+            // スプレッドシート（GAS）から返ってくる問題データの構造をマッピング
+            if (Array.isArray(rawRows[0])) {
+              // 2次元配列 rows[i] の形
+              // rows[i][0] : no, rows[i][1] : question, rows[i][2] : answer, rows[i][3] : explanation, rows[i][4] : dummy1...
+              parsedQuestions = rawRows.map((row, idx) => ({
+                no: row[0] || (idx + 1),
+                question: row[1] || '',
+                answer: String(row[2] || '').trim(),
+                explanation: row[3] || '',
+                dummy1: String(row[4] || '').trim(),
+                dummy2: String(row[5] || '').trim(),
+                dummy3: String(row[6] || '').trim()
+              }));
+            } else {
+              // オブジェクトの配列の場合（フォールバック）
+              parsedQuestions = rawRows.map((item, idx) => ({
+                no: item.no || (idx + 1),
+                question: item.question || '',
+                answer: String(item.answer || '').trim(),
+                explanation: item.explanation || '',
+                dummy1: String(item.dummy1 || item.dummy || '').trim(),
+                dummy2: String(item.dummy2 || '').trim(),
+                dummy3: String(item.dummy3 || '').trim()
+              }));
+            }
+
+            // ランダムに最大10問抽出する
+            quizQuestions = getRandomQuestions(parsedQuestions, 10);
+            isDemoMode = false;
+            document.getElementById('api-warning').style.display = "none";
+            document.getElementById('sheet-badge').textContent = `コース: ${sheetName}`;
+            console.log("GASから問題データの取得に成功しました。件数:", quizQuestions.length);
+          } else {
+            throw new Error("取得したデータが空、または配列ではありませんでした。スプレッドシートのシート名と中身が正しいか確認してください。");
+          }
+        } catch (error) {
+          console.error("データ取得エラー:", error);
+          
+          // エラー内容を詳細にアラート表示（デモモードの抜け出し不能を防ぐ）
+          let detail = error.message;
+          if (error.message.includes("Failed to fetch")) {
+            detail = "CORS（クロスオリジン制限）エラー、またはネットワークエラーが発生しました。\n・GASのウェブアプリURLが正しいか確認してください。\n・GASが最新版としてデプロイされているか確認してください。";
+          }
+          
+          alert("⚠️ スプレッドシートからの問題データ取得に失敗しました。\n\n【詳細なエラー理由】\n" + detail + "\n\n※このまま「OK」を押すと、ダミー問題（デモモード）で起動します。");
+          activateDemoMode();
+        }
+      }
+      
+      loader.hide();
+    }
+
+    /**
+     * 配列からランダムに指定された件数を抽出する（フィッシャー–イェーツのシャッフル）
+     */
+    function getRandomQuestions(arr, count) {
+      const shuffled = [...arr];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      return shuffled.slice(0, Math.min(count, shuffled.length));
+    }
+
+    /**
+     * GAS接続エラー時等のデモモード有効化
+     */
+    function activateDemoMode() {
+      isDemoMode = true;
+      // 選択された学習シートに対応するダミーデータを選択する
+      const dummyPool = DUMMY_DATA_MAP[currentSheet] || DUMMY_DATA_MAP["中1英単語"];
+      quizQuestions = getRandomQuestions(dummyPool, 10);
+      
+      document.getElementById('api-warning').style.display = "flex";
+      document.getElementById('sheet-badge').textContent = `コース: ${currentSheet} (デモ)`;
+    }
+
+    /**
+     * イベントリスナーの登録
+     */
+    function setupEventListeners() {
+      // ログイン画面
+      const studentIdInput = document.getElementById('student-id-input');
+      const gradeSelect = document.getElementById('grade-select');
+      
+      document.getElementById('start-btn').addEventListener('click', handleLogin);
+      
+      studentIdInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') handleLogin();
+      });
+      gradeSelect.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') handleLogin();
+      });
+
+      // 判定画面
+      document.getElementById('next-btn').addEventListener('click', handleNextQuestion);
+
+      // スコア画面
+      document.getElementById('send-btn').addEventListener('click', handleSendData);
+    }
+
+    /**
+     * 画面遷移ロジック（フェードインパーツ切り替え）
+     */
+    function showScreen(targetScreenKey) {
+      Object.keys(screens).forEach(key => {
+        if (key === targetScreenKey) {
+          screens[key].classList.add('active');
+        } else {
+          screens[key].classList.remove('active');
+        }
+      });
+      // 画面上部にスクロール
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /**
+     * 進捗バーの更新
+     */
+    function updateProgress() {
+      const progressBar = document.getElementById('progress-bar');
+      // 全体問題数に対する現在の進捗率 (0%〜100%)
+      const percentage = (currentIdx / quizQuestions.length) * 100;
+      progressBar.style.width = `${percentage}%`;
+    }
+
+    /* ==========================================
+       6. 各画面のアクションハンドラ
+       ========================================== */
+
+    /**
+     * 1. ログイン処理
+     */
+    async function handleLogin() {
+      const idInput = document.getElementById('student-id-input');
+      const gradeSelect = document.getElementById('grade-select');
+      const loginErrorMsg = document.getElementById('login-error-msg');
+      const gradeErrorMsg = document.getElementById('grade-error-msg');
+      
+      const idVal = idInput.value.trim();
+      const gradeVal = gradeSelect.value;
+      
+      let hasError = false;
+      
+      // 生徒IDのバリデーション
+      if (!idVal) {
+        loginErrorMsg.style.display = "flex";
+        idInput.classList.add('error');
+        idInput.focus();
+        hasError = true;
+      } else {
+        loginErrorMsg.style.display = "none";
+        idInput.classList.remove('error');
+      }
+      
+      // 学習シート選択のバリデーション
+      if (!gradeVal) {
+        gradeErrorMsg.style.display = "flex";
+        gradeSelect.classList.add('error');
+        if (!hasError) {
+          gradeSelect.focus();
+        }
+        hasError = true;
+      } else {
+        gradeErrorMsg.style.display = "none";
+        gradeSelect.classList.remove('error');
+      }
+      
+      if (hasError) return;
+      
+      studentId = idVal;
+      selectedGrade = gradeVal;
+      currentSheet = gradeVal; // 選択したシート名をセット
+      currentIdx = 0;
+      scoreCount = 0;
+      
+      // スタートボタンを押した瞬間にデータをロードする
+      await loadQuizData(currentSheet);
+      
+      // 出題画面を開始
+      startQuiz();
+    }
+
+    /**
+     * クイズ出題の開始
+     */
+    function startQuiz() {
+      updateProgress();
+      showQuestion();
+    }
+
+    /**
+     * 2. クイズ問題の表示
+     */
+    function showQuestion() {
+      const q = quizQuestions[currentIdx];
+      
+      // 問題番号と進捗テキスト
+      document.getElementById('question-progress-text').textContent = `第 ${currentIdx + 1} 問 / ${quizQuestions.length}問中`;
+      document.getElementById('question-content').textContent = q.question;
+      
+      // 選択肢（正解と3つのダミー）の配列を作成
+      const choices = [
+        q.answer,
+        q.dummy1,
+        q.dummy2,
+        q.dummy3
+      ];
+      
+      // 選択肢をランダムにシャッフル
+      const shuffledChoices = shuffleArray(choices);
+      
+      // 選択肢コンテナをクリアして動的生成
+      const container = document.getElementById('choices-container');
+      container.innerHTML = '';
+      
+      shuffledChoices.forEach((choice, index) => {
+        const badgeLetter = String.fromCharCode(65 + index); // 65は 'A' の文字コード (A, B, C, D)
+        
+        const btn = document.createElement('button');
+        btn.className = 'choice-btn';
+        btn.innerHTML = `
+          <span class="choice-badge">${badgeLetter}</span>
+          <span class="choice-text">${escapeHtml(choice)}</span>
+        `;
+        
+        // 選択肢をクリックした瞬間に解答が確定し、自動判定へ遷移
+        btn.addEventListener('click', () => {
+          checkAnswer(choice);
+        });
+        
+        container.appendChild(btn);
+      });
+      
+      showScreen('quiz');
+      updateProgress();
+    }
+
+    /**
+     * HTMLエスケープ関数 (XSS対策)
+     */
+    function escapeHtml(str) {
+      if (typeof str !== 'string') return str;
+      return str.replace(/[&<>'"]/g, tag => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        "'": '&#39;',
+        '"': '&quot;'
+      }[tag] || tag));
+    }
+
+    /**
+     * 配列のシャッフル関数 (Fisher-Yates)
+     */
+    function shuffleArray(arr) {
+      const shuffled = [...arr];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      return shuffled;
+    }
+
+    /**
+     * 3. 正誤判定ロジックと結果表示
+     */
+    function checkAnswer(userAnswer) {
+      const q = quizQuestions[currentIdx];
+      const correctAnswer = q.answer.trim();
+      
+      const isCorrect = (userAnswer.trim() === correctAnswer);
+      
+      const resultBox = document.getElementById('judge-result-box');
+      const statusIcon = document.getElementById('judge-status-icon');
+      const statusText = document.getElementById('judge-status-text');
+      const userAnsRow = document.getElementById('user-answer-row');
+      const userAnsText = document.getElementById('user-answer-text');
+      const correctAnsText = document.getElementById('correct-answer-text');
+      const explanationContent = document.getElementById('explanation-content');
+      
+      if (isCorrect) {
+        scoreCount++;
+        resultBox.className = "judge-result correct";
+        statusIcon.textContent = "◯";
+        statusText.textContent = "正解！";
+        userAnsRow.style.display = "none"; // 正解なので誤答表示は不要
+      } else {
+        resultBox.className = "judge-result incorrect";
+        statusIcon.textContent = "×";
+        statusText.textContent = "不正解…";
+        userAnsRow.style.display = "block";
+        userAnsText.textContent = userAnswer; // ユーザーが選択した誤答
+      }
+      correctAnsText.textContent = correctAnswer;
+      explanationContent.textContent = q.explanation || "この問題の解説はありません。";
+      
+      // 判定画面へ遷移
+      showScreen('judge');
+    }
+
+    /**
+     * 「次の問題へ」遷移処理
+     */
+    function handleNextQuestion() {
+      currentIdx++;
+      if (currentIdx < quizQuestions.length) {
+        // 次の問題を表示
+        showQuestion();
+      } else {
+        // すべて解答完了、スコア確認画面へ
+        showScoreScreen();
+      }
+    }
+
+    /**
+     * 4. スコア確認画面の表示
+     */
+    function showScoreScreen() {
+      updateProgress(); // 100%にするため
+      const scoreBar = document.getElementById('progress-bar');
+      scoreBar.style.width = "100%";
+      document.getElementById('score-result-text').textContent = scoreCount;
+      document.getElementById('score-total-label').textContent = `/ ${quizQuestions.length} 問中`;
+      
+      // スコアに応じたメッセージ
+      const msgText = document.getElementById('score-message');
+      const percentage = (scoreCount / quizQuestions.length) * 100;
+      if (percentage === 100) {
+        msgText.textContent = "Perfect! 素晴らしい理解度です！💮";
+      } else if (percentage >= 80) {
+        msgText.textContent = "Great job! この調子で頑張りましょう！✨";
+      } else if (percentage >= 50) {
+        msgText.textContent = "Good! 間違えた問題をしっかり復習しましょう。👍";
+      } else {
+        msgText.textContent = "Don't give up! もう一度チャレンジしてみましょう！📝";
+      }
+      showScreen('score');
+    }
+
+    /**
+     * スコアデータの送信処理と遷移
+     */
+    async function handleSendData() {
+      loader.show("結果を送信しています...");
+      
+      try {
+        const success = await sendResultData();
+        if (success) {
+          showScreen('finish');
+          // 終了したのでヘッダーの進捗バーなどを学習完了風に更新
+          document.getElementById('sheet-badge').textContent = "学習完了";
+        } else {
+          alert("データの送信に失敗しました。通信環境を確認し、再度お試しください。");
+        }
+      } catch (e) {
+        console.error("送信エラー:", e);
+        alert("送信中にエラーが発生しました。");
+      } finally {
+        loader.hide();
+      }
+    }
+
+    /**
+     * GAS（または他の送信先）へPOST送信する関数
+     */
+    async function sendResultData() {
+      const timestamp = getFormattedTimestamp();
+      
+      // 送信対象のデータ (sheet, studentId, score, timestamp, gradeを含める)
+      const payload = {
+        studentId: studentId,
+        grade: selectedGrade, // 生徒が選択したシート名
+        timestamp: timestamp,
+        score: scoreCount,
+        sheet: currentSheet  // 動的シート名
+      };
+      
+      console.log("送信データ:", payload);
+      
+      // デモモード、またはGASのURLが未設定の場合
+      if (isDemoMode || GAS_API_URL.includes("【") || !GAS_API_URL.trim()) {
+        console.log("デモモードまたはURL未設定のため、送信処理を模擬的に完了しました。");
+        // 開発検証用に1秒遅延を挟んで成功を返す
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        return true;
+      }
+      try {
+        // GASへのPOST通信 (プリフライトリクエスト(OPTIONS)によるCORSエラーを防ぐため mode: 'no-cors' で送信)
+        await fetch(GAS_API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8' // CORS制限を回避するために単純リクエスト化
+          },
+          body: JSON.stringify(payload)
+        });
+        
+        return true; // 例外が発生しなければ送信成功とする
+      } catch (error) {
+        console.error("GAS送信失敗:", error);
+        return false;
+      }
+    }
+
+    /**
+     * 日時フォーマッタ (YYYY/MM/DD HH:MM:SS)
+     */
+    function getFormattedTimestamp() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const hh = String(now.getHours()).padStart(2, '0');
+      const min = String(now.getMinutes()).padStart(2, '0');
+      const ss = String(now.getSeconds()).padStart(2, '0');
+      return `${yyyy}/${mm}/${dd} ${hh}:${min}:${ss}`;
+    }
+  </script>
+</body>
+</html>
